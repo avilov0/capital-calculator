@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор капитала</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      background: #0f172a;
+      color: white;
+      display: flex;
+      justify-content: center;
+      padding: 30px;
+    }
+
+    .box {
+      width: 400px;
+      background: #1e293b;
+      padding: 25px;
+      border-radius: 20px;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 10px;
+      border: none;
+      border-radius: 10px;
+      box-sizing: border-box;
+      font-size: 16px;
+    }
+
+    input, select {
+      background: #334155;
+      color: white;
+    }
+
+    button {
+      background: #22c55e;
+      color: white;
+      cursor: pointer;
+    }
+
+    .result {
+      margin-top: 20px;
+      line-height: 1.7;
+    }
+
+    canvas {
+      margin-top: 20px;
+      background: white;
+      border-radius: 10px;
+      padding: 10px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="box">
+
+    <h1>Калькулятор капитала</h1>
+
+    <input type="number" id="start" placeholder="Стартовая сумма">
+    <input type="number" id="monthly" placeholder="Пополнение в месяц">
+    <input type="number" id="percent" placeholder="Процент в год">
+    <input type="number" id="years" placeholder="Количество лет">
+    <input type="number" id="goal" placeholder="Желаемая сумма">
+
+    <select id="currency">
+      <option value="€">Евро (€)</option>
+      <option value="$">Доллар ($)</option>
+      <option value="₽">Рубль (₽)</option>
+    </select>
+
+    <button onclick="calculate()">Рассчитать</button>
+    <button onclick="resetAll()">Сброс</button>
+    <div class="result" id="result"></div>
+
+    <canvas id="chart"></canvas>
+
+  </div>
+
+  <script>
+
+function resetAll() {
+
+  document.getElementById('start').value = "";
+  document.getElementById('monthly').value = "";
+  document.getElementById('percent').value = "";
+  document.getElementById('years').value = "";
+
+  document.getElementById('result').innerHTML = "";
+
+  if (chart) {
+    chart.destroy();
+  }
+}
+
+    let chart;
+function calculate() {
+
+      let start = Number(document.getElementById('start').value);
+      let monthly = Number(document.getElementById('monthly').value);
+      let percent = Number(document.getElementById('percent').value) / 100;
+      let years = Number(document.getElementById('years').value);
+      let goal = Number(document.getElementById('goal').value);
+      let currency = document.getElementById('currency').value;
+
+      if (isNaN(start) || isNaN(monthly) || isNaN(percent) || isNaN(years)) {
+        document.getElementById('result').innerHTML = "Заполни все поля";
+        return;
+      }
+
+      let total = start;
+let totalWithoutInvest = start;
+let invested = start;
+
+let labels = [];
+let data = [];
+let dataWithout = [];
+
+for (let year = 1; year <= years; year++) {
+
+  for (let month = 0; month < 12; month++) {
+
+    // с инвестициями
+    total += monthly;
+    invested += monthly;
+    total *= (1 + percent / 12);
+
+  
+    // без инвестиций
+totalWithoutInvest += monthly;
+  }
+
+  labels.push(year + ' год');
+  data.push(total.toFixed(2));
+  dataWithout.push(totalWithoutInvest.toFixed(2));
+}
+let profit = total - invested;
+
+let resultHTML = `
+  <strong>Итог:</strong> ${total.toFixed(2)} ${currency}<br>
+  <strong>Вложено:</strong> ${invested.toFixed(2)} ${currency}<br>
+  <strong>Прибыль:</strong> ${profit.toFixed(2)} ${currency}
+`;
+
+if (goal > 0) {
+
+  if (total >= goal) {
+    resultHTML += `<br><br>🎯 Цель достигнута`;
+  } else {
+
+    let remain = goal - total;
+
+    resultHTML += `
+      <br><br>
+      🎯 До цели осталось:
+      ${remain.toFixed(2)} ${currency}
+    `;
+  }
+}
+
+document.getElementById('result').innerHTML = resultHTML;
+
+drawChart(labels, data, dataWithout);
+}
+
+
+function drawChart(labels, data, dataWithout) {
+
+  const ctx = document.getElementById('chart');
+
+  if (chart) {
+    chart.destroy();
+  }
+
+  chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [
+        {
+          label: 'С инвестициями',
+          data: data,
+          tension: 0.3,
+          borderColor: '#22c55e',
+backgroundColor: '#22c55e33',
+fill: true,
+        },
+        {
+          label: 'Без инвестиций',
+          data: dataWithout,
+          tension: 0.3,
+          borderColor: '#3b82f6',
+backgroundColor: '#3b82f633',
+        }
+      ]
+    }
+  });
+}
+
+  </script>
+
+</body>
+</html>
